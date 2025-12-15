@@ -15,23 +15,15 @@ const Index = () => {
   const { user, userRole, loading } = useAuth();
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  // ✅ ONLY redirect logic — NO OAuth handling here
+  // ✅ Redirect ONLY if user is already logged in
   useEffect(() => {
     if (loading) return;
 
-    // Not logged in → go to auth
-    if (!user) {
-      navigate("/auth", { replace: true });
-      return;
+    if (user && userRole === "student") {
+      navigate("/student", { replace: true });
     }
 
-    // Logged in but role still loading → wait
-    if (!userRole) return;
-
-    // Redirect by role
-    if (userRole === "student") {
-      navigate("/student", { replace: true });
-    } else if (userRole === "vendor") {
+    if (user && userRole === "vendor") {
       navigate("/vendor", { replace: true });
     }
   }, [user, userRole, loading, navigate]);
@@ -107,13 +99,17 @@ const Index = () => {
 
         {/* Features Section */}
         <section className="container mx-auto px-4 py-16">
-          <h2 className="text-3xl font-bold text-center mb-12">How It Works</h2>
+          <h2 className="text-3xl font-bold text-center mb-12">
+            How It Works
+          </h2>
 
           <div className="grid md:grid-cols-3 gap-8">
             <Card className="text-center">
               <CardContent className="pt-8">
                 <ShoppingBag className="h-10 w-10 mx-auto mb-4 text-accent" />
-                <h3 className="text-xl font-bold mb-3">Browse & Order</h3>
+                <h3 className="text-xl font-bold mb-3">
+                  Browse & Order
+                </h3>
                 <p className="text-muted-foreground">
                   View menus and place your order in seconds
                 </p>
@@ -123,7 +119,9 @@ const Index = () => {
             <Card className="text-center">
               <CardContent className="pt-8">
                 <Clock className="h-10 w-10 mx-auto mb-4 text-accent" />
-                <h3 className="text-xl font-bold mb-3">Skip the Wait</h3>
+                <h3 className="text-xl font-bold mb-3">
+                  Skip the Wait
+                </h3>
                 <p className="text-muted-foreground">
                   Your food is ready when you arrive
                 </p>
@@ -133,7 +131,9 @@ const Index = () => {
             <Card className="text-center">
               <CardContent className="pt-8">
                 <CheckCircle2 className="h-10 w-10 mx-auto mb-4 text-accent" />
-                <h3 className="text-xl font-bold mb-3">Pick Up & Enjoy</h3>
+                <h3 className="text-xl font-bold mb-3">
+                  Pick Up & Enjoy
+                </h3>
                 <p className="text-muted-foreground">
                   Quick pickup, no queues
                 </p>
