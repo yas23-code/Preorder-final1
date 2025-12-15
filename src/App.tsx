@@ -17,6 +17,7 @@ import VendorRegistration from "./pages/VendorRegistration";
 import MenuManagement from "./pages/MenuManagement";
 import NotFound from "./pages/NotFound";
 
+
 const queryClient = new QueryClient();
 
 const App = () => (

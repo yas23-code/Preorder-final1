@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User, Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
@@ -11,53 +10,72 @@ export const useAuth = () => {
   const [session, setSession] = useState<Session | null>(null);
   const [userRole, setUserRole] = useState<UserRole>(null);
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
 
+  // 🔹 Fetch role safely
   const fetchRole = async (id: string) => {
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from("user_roles")
       .select("role")
       .eq("user_id", id)
       .maybeSingle();
 
-    const role = (data?.role as UserRole) ?? null;
-    setUserRole(role);
-    return role;
+    setUserRole((data?.role as UserRole) ?? null);
   };
 
   useEffect(() => {
-    const fallback = setTimeout(() => setLoading(false), 2000);
+    const fallback = setTimeout(() => setLoading(false), 3000);
 
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        setSession(session);
-        const u = session?.user ?? null;
-        setUser(u);
-
-        if (u) await fetchRole(u.id);
-        else setUserRole(null);
-      }
-    );
-
+    // Initial session load
     supabase.auth.getSession().then(async ({ data }) => {
-      const u = data.session?.user ?? null;
-      setUser(u);
-      setSession(data.session);
+      const session = data.session;
+      setSession(session);
+      setUser(session?.user ?? null);
 
-      if (u) await fetchRole(u.id);
+      if (session?.user) {
+        await fetchRole(session.user.id);
+      } else {
+        setUserRole(null);
+      }
+
       setLoading(false);
       clearTimeout(fallback);
     });
 
+    // Auth state listener
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+
+      supabase.auth.onAuthStateChange((_event, session) => {
+  console.log("AUTH EVENT:", _event);
+  console.log("SESSION:", session);
+});
+
+
+      if (session?.user) {
+        await fetchRole(session.user.id);
+      } else {
+        setUserRole(null);
+      }
+    });
+
     return () => {
-      listener.subscription.unsubscribe();
+      subscription.unsubscribe();
       clearTimeout(fallback);
     };
   }, []);
 
-  const signUp = async (email: string, password: string, name: string, role: "student" | "vendor") => {
+  // 🔹 Email Sign Up
+  const signUp = async (
+    email: string,
+    password: string,
+    name: string,
+    role: "student" | "vendor"
+  ) => {
     try {
-      const { data, error } = await supabase.auth.signUp({
+      const { error } = await supabase.auth.signUp({
         email,
         password,
         options: { data: { name } },
@@ -65,31 +83,22 @@ export const useAuth = () => {
 
       if (error) throw error;
 
-      if (data.user) {
-        await supabase.from("user_roles").insert({
-          user_id: data.user.id,
-          role,
-        });
-        setUserRole(role);
-      }
-
       toast.success("Account created!");
+      // role handled by DB trigger
     } catch (err: any) {
       toast.error(err.message || "Signup failed");
     }
   };
 
+  // 🔹 Email Sign In
   const signIn = async (email: string, password: string) => {
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
-      if (error) throw error;
 
-      if (data.user) {
-        await fetchRole(data.user.id);
-      }
+      if (error) throw error;
 
       toast.success("Signed in!");
       return true;
@@ -99,11 +108,11 @@ export const useAuth = () => {
     }
   };
 
+  // 🔹 Logout
   const signOut = async () => {
     await supabase.auth.signOut();
     setUser(null);
     setUserRole(null);
-    navigate("/auth");
   };
 
   return {

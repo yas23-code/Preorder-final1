@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import { UtensilsCrossed } from "lucide-react";
 
 const Auth = () => {
@@ -31,13 +32,13 @@ const Auth = () => {
   const { signIn, signUp, user, userRole } = useAuth();
   const navigate = useNavigate();
 
-  // Redirect when user logs in
+  // Redirect after login
   useEffect(() => {
     if (!user || userRole === null) return;
 
     if (userRole === "vendor") navigate("/vendor");
     else navigate("/student");
-  }, [user, userRole]);
+  }, [user, userRole, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,6 +58,24 @@ const Auth = () => {
       setLoading(false);
     }
   };
+
+  // ✅ Google Sign In / Sign Up
+const handleGoogleAuth = async () => {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${window.location.origin}/auth/callback`,
+      queryParams: {
+        prompt: "select_account", // 👈 forces email chooser
+      },
+    },
+  });
+
+  if (error) {
+    console.error("Google auth error:", error.message);
+  }
+};
+
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-background to-secondary/10 p-4">
@@ -139,6 +158,34 @@ const Auth = () => {
                   : "Create Account"}
               </Button>
             </form>
+
+            {/* 🔹 GOOGLE BUTTON */}
+            <div className="relative my-4">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">
+                  Or continue with
+                </span>
+              </div>
+            </div>
+
+    {isLogin && (
+  <Button
+    variant="outline"
+    className="w-full flex items-center justify-center gap-2"
+    onClick={handleGoogleAuth}
+  >
+    <img
+      src="https://www.svgrepo.com/show/475656/google-color.svg"
+      alt="Google"
+      className="h-5 w-5"
+    />
+    Continue with Google
+  </Button>
+)}
+
           </Tabs>
         </CardContent>
       </Card>

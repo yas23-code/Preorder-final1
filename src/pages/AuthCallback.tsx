@@ -6,61 +6,37 @@ export default function AuthCallback() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const processLogin = async () => {
+    const handleOAuthLogin = async () => {
       try {
-        // REQUIRED for finishing email/password and OAuth login
-        const { error: exchangeError } =
-          await supabase.auth.exchangeCodeForSession(window.location.href);
+        // Supabase automatically exchanges the OAuth code
+        const { data, error } = await supabase.auth.getSession();
 
-        if (exchangeError) {
-          console.error("Session exchange error:", exchangeError);
-          navigate("/auth");
+        if (error) {
+          console.error("Session error:", error.message);
+          navigate("/auth", { replace: true });
           return;
         }
 
-        const { data: sessionData } = await supabase.auth.getSession();
-        const session = sessionData.session;
-
-        if (!session?.user) {
-          navigate("/auth");
+        if (!data.session?.user) {
+          navigate("/auth", { replace: true });
           return;
         }
 
-        const userId = session.user.id;
-
-        const { data: roleRow } = await supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", userId)
-          .maybeSingle();
-
-        let role = roleRow?.role;
-
-        if (!role) {
-          const { data: newRole } = await supabase
-            .from("user_roles")
-            .insert({ user_id: userId, role: "student" })
-            .select()
-            .single();
-
-          role = newRole?.role ?? "student";
-        }
-
-        if (role === "vendor") navigate("/vendor", { replace: true });
-        else navigate("/student", { replace: true });
+        // ✅ Let useAuth() handle role + redirect
+        navigate("/", { replace: true });
 
       } catch (err) {
-        console.error("Callback error:", err);
-        navigate("/auth");
+        console.error("Auth callback error:", err);
+        navigate("/auth", { replace: true });
       }
     };
 
-    processLogin();
+    handleOAuthLogin();
   }, [navigate]);
 
   return (
-    <div style={{ display: "flex", justifyContent: "center", marginTop: "200px" }}>
-      <h2>Loading...</h2>
+    <div className="flex justify-center items-center min-h-screen">
+      <h2 className="text-muted-foreground">Signing you in...</h2>
     </div>
   );
 }
