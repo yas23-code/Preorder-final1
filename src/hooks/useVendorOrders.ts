@@ -83,17 +83,25 @@ export const useVendorOrders = (vendorId: string, canteenId: string) => {
     fetchVendorOrders();
   };
 
-  // -------------------------------
-  // COMPLETE ORDER USING PICKUP CODE
-  // -------------------------------
-  const completeOrder = async (pickupCode: string) => {
+// -------------------------------
+// COMPLETE ORDER USING PICKUP CODE
+// -------------------------------
+const completeOrder = async (pickupCode: string) => {
+  // ✅ FIX 3: trim pickup code (mobile keyboards issue)
+  pickupCode = pickupCode.trim();
+
   if (!pickupCode) {
     toast.error("Pickup Code cannot be empty");
     return;
   }
 
-  // Get logged-in user's JWT token
+  // ✅ FIX 2: ensure session exists (mobile auth issue)
   const { data: { session } } = await supabase.auth.getSession();
+
+  if (!session) {
+    toast.error("Session expired. Please login again.");
+    return;
+  }
 
   const response = await fetch(
     "https://erlsfpqmtzbcpcjhroop.supabase.co/functions/v1/complete-order",
@@ -101,11 +109,11 @@ export const useVendorOrders = (vendorId: string, canteenId: string) => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${session?.access_token}`, // 🔥 REQUIRED
+        "Authorization": `Bearer ${session.access_token}`,
       },
       body: JSON.stringify({
         pickupCode,
-        vendorId, 
+        vendorId,
       }),
     }
   );
@@ -119,6 +127,7 @@ export const useVendorOrders = (vendorId: string, canteenId: string) => {
     toast.error(result.error || "Failed to complete order");
   }
 };
+
 
 
   useEffect(() => {
