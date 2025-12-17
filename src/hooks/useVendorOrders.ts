@@ -90,6 +90,8 @@ const completeOrder = async (pickupCode: string) => {
   // ✅ FIX 3: trim pickup code (mobile keyboards issue)
   pickupCode = pickupCode.trim();
 
+  alert("PickupCode = " + pickupCode);
+
   if (!pickupCode) {
     toast.error("Pickup Code cannot be empty");
     return;
